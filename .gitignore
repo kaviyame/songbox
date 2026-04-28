@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.secret_key
+songdiary.db
+.venv/
+venv/
+.env
