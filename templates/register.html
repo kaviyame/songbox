@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Register · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Create your account</h1>
+{% if is_first_user %}
+<p class="muted">You're the first user on this instance. Welcome.</p>
+{% else %}
+<p class="muted">Anyone can join. Invite code is optional — use one if a friend gave you theirs.</p>
+{% endif %}
+
+<form method="post" action="{{ url_for('register') }}" class="authform">
+    <label>Username
+        <input type="text" name="username" pattern="[a-z0-9][a-z0-9_]{2,19}" required autofocus
+               placeholder="3-20 chars, lowercase letters, digits, underscores">
+    </label>
+    <label>Display name (optional)
+        <input type="text" name="display_name" maxlength="40" placeholder="Shown on your posts">
+    </label>
+    <label>Password
+        <input type="password" name="password" minlength="8" required placeholder="at least 8 characters">
+    </label>
+    <label>Invite code (optional)
+        <input type="text" name="invite_code" placeholder="if a friend shared one">
+    </label>
+    <button type="submit">Create account</button>
+</form>
+<p class="muted">Already have an account? <a href="{{ url_for('login') }}">Log in</a>.</p>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Invites · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Invite friends</h1>
+<p class="muted">Generate a code and share it. Each code can be used to sign up exactly once.</p>
+
+<form method="post" action="{{ url_for('invites_new') }}" class="listform">
+    <button type="submit">Generate new invite code</button>
+</form>
+
+{% if not invites %}
+<p class="muted">You haven't created any invites yet.</p>
+{% else %}
+<table class="invite-table">
+    <thead>
+        <tr>
+            <th>Code</th>
+            <th>Created</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for inv in invites %}
+        <tr>
+            <td><code>{{ inv.code }}</code></td>
+            <td class="muted">{{ inv.created_at|reltime }}</td>
+            <td>
+                {% if inv.used_by %}
+                    <span class="muted">used by {{ inv.used_username }} ({{ inv.used_at|reltime }})</span>
+                {% else %}
+                    <span class="badge first">unused</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if not inv.used_by %}
+                <form method="post" action="{{ url_for('invites_delete', code=inv.code) }}"
+                      onsubmit="return confirm('Revoke this invite?')" class="inline">
+                    <button type="submit" class="linklike danger">Revoke</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<h2>How to invite someone</h2>
+<ol class="muted">
+    <li>Generate a code above.</li>
+    <li>Send them the code and the signup URL: <code>{{ url_for('register', _external=True) }}</code></li>
+    <li>They paste the code into the invite field on the register page.</li>
+</ol>
+{% endblock %}

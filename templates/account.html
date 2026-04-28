@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Account · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Account</h1>
+
+<section class="account-section">
+    <div class="account-identity">
+        <span class="avatar" style="background: {{ (current_user.display_name or current_user.username)|author_color }};">
+            {{ (current_user.display_name or current_user.username)|initials }}
+        </span>
+        <div>
+            <div class="account-name">{{ current_user.display_name or current_user.username }}</div>
+            <div class="muted">@{{ current_user.username }}</div>
+        </div>
+    </div>
+    <ul class="account-stats">
+        <li><strong>{{ stats.log_count }}</strong> log{{ '' if stats.log_count == 1 else 's' }}</li>
+        <li><strong>{{ stats.list_count }}</strong> list{{ '' if stats.list_count == 1 else 's' }}</li>
+        <li><strong>{{ stats.post_count }}</strong> discussion post{{ '' if stats.post_count == 1 else 's' }}</li>
+        <li><strong>{{ stats.invite_count }}</strong> invite{{ '' if stats.invite_count == 1 else 's' }} created</li>
+    </ul>
+    <p class="muted">
+        Manage <a href="{{ url_for('invites') }}">your invites</a> ·
+        See <a href="{{ url_for('stats') }}">your stats</a>
+    </p>
+</section>
+
+<section class="account-danger">
+    <h2>Delete account</h2>
+    <p>
+        This is permanent. Your <strong>logs</strong>, <strong>lists</strong>,
+        and <strong>invite codes</strong> are always removed.
+    </p>
+    <form method="post" action="{{ url_for('account_delete') }}"
+          onsubmit="return confirm('Delete your account? This cannot be undone.')">
+
+        <fieldset class="danger-fieldset">
+            <legend>What about your discussion posts?</legend>
+            <label class="check">
+                <input type="radio" name="mode" value="anonymize" checked>
+                <span>
+                    <strong>Anonymize</strong> — your posts stay in threads but show author as
+                    <em>[deleted]</em>. Replies written by others to your posts survive. Recommended.
+                </span>
+            </label>
+            <label class="check">
+                <input type="radio" name="mode" value="hard">
+                <span>
+                    <strong>Delete everything</strong> — also delete all your posts and any replies
+                    under them (cascade). Use this if you want your words gone too.
+                </span>
+            </label>
+        </fieldset>
+
+        <label>Confirm with your password
+            <input type="password" name="password" required autocomplete="current-password">
+        </label>
+
+        <button type="submit" class="danger">Delete my account</button>
+    </form>
+</section>
+{% endblock %}

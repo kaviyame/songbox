@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Diary · {{ app_name }}{% endblock %}
+{% block content %}
+{% if featured %}
+<section class="featured-strip">
+    <div class="featured-strip-head">
+        <h2>Active discussions</h2>
+        <a href="{{ url_for('discover') }}#discussions" class="muted">see all →</a>
+    </div>
+    <ul class="featured-strip-list">
+        {% for s in featured %}
+        <li>
+            <a href="{{ url_for('song_detail', song_id=s.id) }}#discussion">
+                {% if s.artwork_url %}<img src="{{ s.artwork_url }}" alt="">{% endif %}
+                <div class="t">{{ s.title }}</div>
+                <div class="a muted">{{ s.artist }}</div>
+                <div class="c">{{ s.post_count }} post{{ '' if s.post_count == 1 else 's' }}</div>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+<h1>Diary</h1>
+{% if not logs %}
+    <p class="muted empty-state">📖 Your diary is empty. <a href="{{ url_for('discover') }}">Find a song</a> to log your first listen.</p>
+{% else %}
+<ul class="diary">
+    {% for l in logs %}
+    <li class="entry">
+        {% if l.artwork_url %}<img src="{{ l.artwork_url }}" alt="">{% endif %}
+        <div class="entry-body">
+            <div class="entry-head">
+                <a class="title" href="{{ url_for('song_detail', song_id=l.song_id) }}">{{ l.title }}</a>
+                <span class="artist">— {{ l.artist }}</span>
+                <span class="date">{{ l.listened_on }}</span>
+            </div>
+            <div class="entry-meta">
+                {% if l.rating is not none %}<span class="rating">{{ l.rating|stars }}</span>{% endif %}
+                {% if l.is_relisten %}<span class="badge relisten">relisten</span>{% else %}<span class="badge first">first listen</span>{% endif %}
+                {% if l.tags %}<span class="tags">{{ l.tags }}</span>{% endif %}
+            </div>
+            {% if l.review %}<p class="review">{{ l.review }}</p>{% endif %}
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

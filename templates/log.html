@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Log · {{ meta.title }}{% endblock %}
+{% block content %}
+<h1>Log this song</h1>
+<div class="song-head">
+    {% if meta.artwork_url %}<img src="{{ meta.artwork_url }}" alt="">{% endif %}
+    <div>
+        <div class="title">{{ meta.title }}</div>
+        <div class="artist">{{ meta.artist }}</div>
+        <div class="album muted">{{ meta.album }}</div>
+        {% if meta.preview_url %}<audio controls src="{{ meta.preview_url }}"></audio>{% endif %}
+        <div class="streaming inline">
+            <div class="streaming-label">Listen on</div>
+            <ul class="streaming-links">
+                {% for name, url in streaming_links(meta.title, meta.artist, meta.itunes_id) %}
+                <li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ name }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<form method="post" action="{{ url_for('log_new') }}" class="logform">
+    <input type="hidden" name="itunes_id" value="{{ meta.itunes_id }}">
+    <input type="hidden" name="title" value="{{ meta.title }}">
+    <input type="hidden" name="artist" value="{{ meta.artist }}">
+    <input type="hidden" name="album" value="{{ meta.album }}">
+    <input type="hidden" name="artwork_url" value="{{ meta.artwork_url }}">
+    <input type="hidden" name="preview_url" value="{{ meta.preview_url }}">
+
+    <label>Rating (optional)
+        <select name="rating">
+            <option value="">— no rating —</option>
+            {% for v in ['5','4.5','4','3.5','3','2.5','2','1.5','1','0.5'] %}
+            <option value="{{ v }}">{{ v }} ★</option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>Listened on
+        <input type="date" name="listened_on" value="{{ today }}">
+    </label>
+
+    <label class="check"><input type="checkbox" name="is_relisten"> This is a relisten</label>
+
+    <label>Tags (comma-separated — click chips below or type freely)
+        <input type="text" id="tags-input" name="tags" placeholder="mood, context, vibe">
+    </label>
+
+    <div class="tag-palette">
+        <div class="tp-group">
+            <div class="tp-label">Mood</div>
+            <div class="tp-chips">
+                {% for t in MOOD_TAGS %}
+                <button type="button" class="tp-chip" data-tag="{{ t }}">{{ t }}</button>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="tp-group">
+            <div class="tp-label">Context</div>
+            <div class="tp-chips">
+                {% for t in CONTEXT_TAGS %}
+                <button type="button" class="tp-chip" data-tag="{{ t }}">{{ t }}</button>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        const input = document.getElementById('tags-input');
+        if (!input) return;
+        function currentTags() {
+            return input.value.split(',').map(s => s.trim()).filter(Boolean);
+        }
+        function sync() {
+            const set = new Set(currentTags().map(t => t.toLowerCase()));
+            document.querySelectorAll('.tp-chip').forEach(b => {
+                b.classList.toggle('active', set.has(b.dataset.tag.toLowerCase()));
+            });
+        }
+        document.querySelectorAll('.tp-chip').forEach(b => {
+            b.addEventListener('click', () => {
+                const tag = b.dataset.tag;
+                let tags = currentTags();
+                const lower = tags.map(t => t.toLowerCase());
+                const idx = lower.indexOf(tag.toLowerCase());
+                if (idx >= 0) tags.splice(idx, 1);
+                else tags.push(tag);
+                input.value = tags.join(', ');
+                sync();
+            });
+        });
+        input.addEventListener('input', sync);
+        sync();
+    })();
+    </script>
+
+    <label>Review (optional)
+        <textarea name="review" rows="6" placeholder="What did you think?"></textarea>
+    </label>
+
+    <button type="submit">Save log</button>
+</form>
+{% endblock %}

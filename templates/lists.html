@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Lists · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Lists</h1>
+
+<form method="post" action="{{ url_for('list_create') }}" class="listform">
+    <input type="text" name="name" placeholder="New list name" required>
+    <input type="text" name="description" placeholder="Description (optional)">
+    <button type="submit">Create</button>
+</form>
+
+{% if not lists %}<p class="muted empty-state">🎵 No lists yet. Create your first above — a ranked mix, a mood, or a memory.</p>{% endif %}
+<ul class="listgrid">
+    {% for l in lists %}
+    <li>
+        <a href="{{ url_for('list_detail', list_id=l.id) }}">
+            <div class="title">{{ l.name }}</div>
+            <div class="muted">{{ l.item_count }} song{{ '' if l.item_count == 1 else 's' }}</div>
+            {% if l.description %}<div class="muted">{{ l.description }}</div>{% endif %}
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}

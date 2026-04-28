@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='js/mentions.js') }}" defer></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="/">{{ app_name }}</a>
+    <nav>
+        <a href="{{ url_for('discover') }}">Discover</a>
+        {% if current_user %}
+            <a href="{{ url_for('diary') }}">Diary</a>
+            <a href="{{ url_for('lists_index') }}">Lists</a>
+            <a href="{{ url_for('stats') }}">Stats</a>
+        {% endif %}
+    </nav>
+    <form class="topsearch" action="{{ url_for('discover') }}" method="get">
+        <input type="text" name="q" placeholder="Search songs..." value="{{ request.args.get('q', '') }}">
+    </form>
+    <div class="authnav">
+        {% if current_user %}
+            <a href="{{ url_for('invites') }}">Invite</a>
+            <a href="{{ url_for('account') }}">Account</a>
+            <span class="muted">{{ current_user.display_name or current_user.username }}</span>
+            <form method="post" action="{{ url_for('logout') }}" class="inline">
+                <button type="submit" class="linklike">Log out</button>
+            </form>
+        {% else %}
+            <a href="{{ url_for('login') }}">Log in</a>
+            <a href="{{ url_for('register') }}">Register</a>
+        {% endif %}
+    </div>
+</header>
+<main class="wrap">
+    {% with msgs = get_flashed_messages() %}
+        {% if msgs %}
+            <div class="flash">{% for m in msgs %}<div>{{ m }}</div>{% endfor %}</div>
+        {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+</main>
+</body>
+</html>

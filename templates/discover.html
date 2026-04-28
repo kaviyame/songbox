@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Discover · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Discover</h1>
+
+<form method="get" action="{{ url_for('discover') }}" class="searchform">
+    <input type="text" name="q" value="{{ q }}" placeholder="Song, artist, or album..." {% if not q %}autofocus{% endif %}>
+    <button type="submit">Search iTunes</button>
+</form>
+
+{% if error %}<p class="flash">{{ error }}</p>{% endif %}
+
+{% if q %}
+    {% if not results %}
+    <p class="muted">No iTunes results for "{{ q }}".</p>
+    {% else %}
+    <h2>iTunes search results</h2>
+    <ul class="grid">
+        {% for r in results %}
+        <li class="card">
+            {% if r.artwork_url %}<img src="{{ r.artwork_url }}" alt="" loading="lazy">{% endif %}
+            {% if r.post_count %}
+            <a class="card-discuss-badge" href="{{ url_for('song_detail', song_id=r.local_id) }}#discussion"
+               title="{{ r.post_count }} discussion post{{ '' if r.post_count == 1 else 's' }}">
+                💬 {{ r.post_count }}
+            </a>
+            {% elif r.local_id %}
+            <span class="card-inlib-badge" title="already in this instance">in library</span>
+            {% endif %}
+            <div class="card-body">
+                <div class="title">
+                    {% if r.local_id %}
+                        <a href="{{ url_for('song_detail', song_id=r.local_id) }}">{{ r.title }}</a>
+                    {% else %}
+                        {{ r.title }}
+                    {% endif %}
+                </div>
+                <div class="artist">{{ r.artist }}</div>
+                <div class="album muted">{{ r.album }}</div>
+                {% if current_user %}
+                <form method="get" action="{{ url_for('log_new') }}">
+                    <input type="hidden" name="itunes_id" value="{{ r.itunes_id }}">
+                    <button type="submit">{% if r.local_id %}Log again{% else %}Log{% endif %}</button>
+                </form>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+{% else %}
+    {% if composer_q %}
+    <div class="filter-chip">
+        Filtering by composer: <strong>{{ composer_q }}</strong>
+        <a href="{{ url_for('discover') }}">×</a>
+    </div>
+    {% endif %}
+
+    <section id="discussions">
+        <h2>Active discussions <span class="muted">— most-discussed songs</span></h2>
+        {% if not active %}
+        <p class="muted">
+            {% if composer_q %}No discussions yet for "{{ composer_q }}".
+            {% else %}No discussions yet — open any song and start a thread.{% endif %}
+        </p>
+        {% else %}
+        <ol class="featured-list">
+            {% for s in active %}
+            <li class="featured-row">
+                <div class="rank">{{ loop.index }}</div>
+                {% if s.artwork_url %}<img src="{{ s.artwork_url }}" alt="">{% endif %}
+                <div class="body">
+                    <a class="title" href="{{ url_for('song_detail', song_id=s.id) }}#discussion">{{ s.title }}</a>
+                    <div class="artist muted">{{ s.artist }}{% if s.album %} · {{ s.album }}{% endif %}</div>
+                    <div class="stats muted">
+                        <span class="pill">{{ s.post_count }} post{{ '' if s.post_count == 1 else 's' }}</span>
+                        <span class="pill">{{ s.author_count }} voice{{ '' if s.author_count == 1 else 's' }}</span>
+                        <span>last activity {{ s.last_post_at|reltime }}</span>
+                    </div>
+                </div>
+                <div class="trail">
+                    <a href="{{ url_for('song_detail', song_id=s.id) }}">Song</a>
+                    <a href="{{ url_for('song_detail', song_id=s.id) }}#discussion">Discuss →</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+        {% endif %}
+    </section>
+
+    <section id="latest">
+        <h2>Latest in library <span class="muted">— recently added</span></h2>
+        {% if not latest %}
+        <p class="muted">
+            {% if composer_q %}No library songs for "{{ composer_q }}" yet.
+            {% else %}The library is empty. Search above to add songs.{% endif %}
+        </p>
+        {% else %}
+        <ul class="grid">
+            {% for s in latest %}
+            <li class="card">
+                {% if s.artwork_url %}<img src="{{ s.artwork_url }}" alt="" loading="lazy">{% endif %}
+                {% if s.post_count %}
+                <a class="card-discuss-badge" href="{{ url_for('song_detail', song_id=s.id) }}#discussion"
+                   title="{{ s.post_count }} discussion post{{ '' if s.post_count == 1 else 's' }}">
+                    💬 {{ s.post_count }}
+                </a>
+                {% endif %}
+                <div class="card-body">
+                    <div class="title">
+                        <a href="{{ url_for('song_detail', song_id=s.id) }}">{{ s.title }}</a>
+                    </div>
+                    <div class="artist">{{ s.artist }}</div>
+                    <div class="album muted">{{ s.album }}</div>
+                    {% if current_user %}
+                    <form method="get" action="{{ url_for('log_new') }}">
+                        <input type="hidden" name="itunes_id" value="{{ s.itunes_id }}">
+                        <button type="submit">Log</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}

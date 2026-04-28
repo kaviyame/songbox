@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Stats · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>Stats</h1>
+
+<div class="statgrid">
+    <div class="stat"><div class="num">{{ total_logs }}</div><div class="lbl">total logs</div></div>
+    <div class="stat"><div class="num">{{ unique_songs }}</div><div class="lbl">unique songs</div></div>
+    <div class="stat"><div class="num">{{ avg if avg is not none else '—' }}</div><div class="lbl">average rating</div></div>
+    <div class="stat"><div class="num">{{ first_listen_count }}</div><div class="lbl">first listens</div></div>
+    <div class="stat"><div class="num">{{ relisten_count }}</div><div class="lbl">relistens</div></div>
+</div>
+
+<h2>Top artists</h2>
+{% if not artist_rows %}<p class="muted">Log some songs to see stats.</p>{% endif %}
+<ul class="rank">
+    {% for a in artist_rows %}
+    <li><span class="n">{{ a.n }}</span> {{ a.artist }}</li>
+    {% endfor %}
+</ul>
+
+<h2>Rating distribution</h2>
+<ul class="rank">
+    {% for rating, n in rating_dist %}
+    <li><span class="n">{{ n }}</span> {{ rating }} ★</li>
+    {% endfor %}
+</ul>
+
+<h2>Top tags</h2>
+<ul class="rank">
+    {% for t, n in top_tags %}
+    <li><span class="n">{{ n }}</span> {{ t }}</li>
+    {% endfor %}
+</ul>
+{% endblock %}

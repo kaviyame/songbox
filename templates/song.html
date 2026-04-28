@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}{{ song.title }} · {{ song.artist }}{% endblock %}
+{% block content %}
+<div class="song-head">
+    {% if song.artwork_url %}<img src="{{ song.artwork_url }}" alt="">{% endif %}
+    <div>
+        <div class="title">{{ song.title }}</div>
+        <div class="artist">{{ song.artist }}</div>
+        <div class="album muted">{{ song.album }}</div>
+        {% if song.preview_url %}<audio controls src="{{ song.preview_url }}"></audio>{% endif %}
+        <div class="song-stats">
+            {% if avg is not none %}<span>Your avg: <strong>{{ avg }}</strong> ({{ avg|stars }})</span>{% endif %}
+            <span>Logs: <strong>{{ total }}</strong></span>
+            <span>Discussion: <strong><a href="#discussion">{{ total_posts }} post{{ '' if total_posts == 1 else 's' }}</a></strong></span>
+        </div>
+        <div class="actions">
+            {% if current_user %}
+            <form method="get" action="{{ url_for('log_new') }}">
+                <input type="hidden" name="itunes_id" value="{{ song.itunes_id }}">
+                <button type="submit">Log{% if total %} again{% endif %}</button>
+            </form>
+            {% endif %}
+            <a class="btn-link" href="#discussion">Jump to discussion ↓</a>
+        </div>
+    </div>
+</div>
+
+<div class="streaming">
+    <div class="streaming-label">Listen on</div>
+    <ul class="streaming-links">
+        {% for name, url in streaming_links(song.title, song.artist, song.itunes_id) %}
+        <li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ name }}</a></li>
+        {% endfor %}
+    </ul>
+</div>
+
+<section class="song-meta">
+    <div class="song-meta-chips">
+        {% if song.composer %}
+        <a class="meta-chip meta-composer" href="{{ url_for('featured', composer=song.composer) }}">
+            <span class="meta-k">composer</span> {{ song.composer }}
+        </a>
+        {% endif %}
+        {% if song.raag %}<span class="meta-chip"><span class="meta-k">raag</span> {{ song.raag }}</span>{% endif %}
+        {% if song.tala %}<span class="meta-chip"><span class="meta-k">tala</span> {{ song.tala }}</span>{% endif %}
+        {% if song.bpm %}<span class="meta-chip"><span class="meta-k">bpm</span> {{ song.bpm }}</span>{% endif %}
+        {% if not (song.composer or song.raag or song.tala or song.bpm) %}
+            <span class="muted">No composer / raag / tala / bpm yet.</span>
+        {% endif %}
+    </div>
+    {% if current_user %}
+    <details class="song-meta-edit">
+        <summary>{% if song.composer or song.raag or song.tala or song.bpm %}Edit{% else %}Add{% endif %} song info</summary>
+        <form method="post" action="{{ url_for('song_meta', song_id=song.id) }}" class="meta-form">
+            <label>Composer
+                <input type="text" name="composer" value="{{ song.composer or '' }}" maxlength="200"
+                       placeholder="e.g. A.R. Rahman, Ilaiyaraaja">
+            </label>
+            <div class="meta-row">
+                <label>Raag
+                    <input type="text" name="raag" value="{{ song.raag or '' }}" maxlength="80"
+                           placeholder="e.g. Kalyani">
+                </label>
+                <label>Tala
+                    <input type="text" name="tala" value="{{ song.tala or '' }}" maxlength="80"
+                           placeholder="e.g. Adi">
+                </label>
+                <label>BPM
+                    <input type="number" name="bpm" value="{{ song.bpm or '' }}" min="30" max="300" step="1">
+                </label>
+            </div>
+            <button type="submit">Save</button>
+            <span class="muted"> · crowdsourced — anyone logged in can edit</span>
+        </form>
+    </details>
+    {% endif %}
+</section>
+
+<section id="discussion">
+    <h2>Discussion <span class="muted">({{ total_posts }} post{{ '' if total_posts == 1 else 's' }})</span></h2>
+
+    <form method="post" action="{{ url_for('song_discuss', song_id=song.id) }}" class="postform">
+        {% if not current_user %}
+        <input type="text" name="guest_name" maxlength="40"
+               value="{{ request.cookies.get('guest_name', '') }}"
+               placeholder="Your display name" required>
+        {% endif %}
+        <textarea name="body" rows="3" class="mention-aware"
+                  placeholder="Start a new discussion... type @ to mention another song" required></textarea>
+        <div class="mention-help">
+            <code>@</code> to mention a song ·
+            <code>@yt-link:&lt;youtube url&gt;</code> embed &amp; seek ·
+            <code>@time:ID:0:42-1:15</code> preview clip ·
+            <code>@compare:ID,ID</code> side-by-side ·
+            <code>@composer:Rahman</code> composer tag
+        </div>
+        {% if current_user %}
+        <button type="submit">Post as {{ current_user.display_name or current_user.username }}</button>
+        {% else %}
+        <button type="submit">Post as guest</button>
+        {% endif %}
+    </form>
+    {% if not current_user %}
+    <p class="guest-hint muted">
+        Posting as guest — <a href="{{ url_for('login', next=request.path) }}">log in</a>
+        or <a href="{{ url_for('register') }}">register</a>
+        for a persistent identity (and the ability to delete your posts).
+    </p>
+    {% endif %}
+
+    {% if not thread %}
+    <p class="muted empty-state">💬 No posts yet — be the first to start the discussion.</p>
+    {% endif %}
+
+    <ul class="threadlist">
+        {% for p in thread recursive %}
+        <li class="post" id="post-{{ p.id }}">
+            <div class="post-head">
+                <span class="avatar" style="background: {{ p.author_name|author_color }};">{{ p.author_name|initials }}</span>
+                <span class="author">{{ p.author_name }}</span>
+                {% if p.is_guest %}<span class="guest-badge">guest</span>{% endif %}
+                <span class="muted" title="{{ p.created_at }}">· {{ p.created_at|reltime }}</span>
+            </div>
+            <div class="post-body">{{ p.body|render_post }}</div>
+            <div class="post-actions">
+                <details class="replywrap">
+                    <summary>Reply</summary>
+                    <form method="post" action="{{ url_for('discuss_reply', post_id=p.id) }}">
+                        {% if not current_user %}
+                        <input type="text" name="guest_name" maxlength="40"
+                               value="{{ request.cookies.get('guest_name', '') }}"
+                               placeholder="Your display name" required>
+                        {% endif %}
+                        <textarea name="body" rows="2" class="mention-aware"
+                                  placeholder="Reply to {{ p.author_name }}... type @ to mention a song" required></textarea>
+                        <button type="submit">Post reply</button>
+                    </form>
+                </details>
+                {% if current_user and not p.is_guest and p.user_id == current_user.id %}
+                <form method="post" action="{{ url_for('discuss_delete', post_id=p.id) }}"
+                      onsubmit="return confirm('Delete this post and all its replies?')" class="inline">
+                    <button type="submit" class="linklike danger">Delete</button>
+                </form>
+                {% endif %}
+            </div>
+            {% if p.children %}
+            <ul class="threadlist children">{{ loop(p.children) }}</ul>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+
+<section id="your-logs">
+    <h2>Your logs</h2>
+    {% if not current_user %}
+        <p class="muted empty-state">🔑 <a href="{{ url_for('login', next=request.path) }}">Log in</a> to keep a personal diary of this song.</p>
+    {% elif not logs %}
+        <p class="muted empty-state">✨ No logs yet — hit <strong>Log</strong> above to record your first listen.</p>
+    {% endif %}
+    <ul class="diary">
+        {% for l in logs %}
+        <li class="entry">
+            <div class="entry-body">
+                <div class="entry-head">
+                    <span class="date">{{ l.listened_on }}</span>
+                    {% if l.rating is not none %}<span class="rating">{{ l.rating|stars }}</span>{% endif %}
+                    {% if l.is_relisten %}<span class="badge relisten">relisten</span>{% else %}<span class="badge first">first listen</span>{% endif %}
+                </div>
+                {% if l.tags %}<div class="tags">{{ l.tags }}</div>{% endif %}
+                {% if l.review %}<p class="review">{{ l.review }}</p>{% endif %}
+                <form method="post" action="{{ url_for('log_delete', log_id=l.id) }}" onsubmit="return confirm('Delete this log?')">
+                    <button type="submit" class="danger">Delete</button>
+                </form>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endblock %}
